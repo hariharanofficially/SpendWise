@@ -1,0 +1,4770 @@
+{
+  "info": {
+    "name": "SpendWise API",
+    "description": "Select the Local environment and keep Postman's cookie jar on. On a fresh Local environment, run requests in collection order. Cleanup changes the disposable account password. Reset demoEmail, demoPassword and runId to repeat. In Production, use a dedicated account and run write requests only when intended.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const now = new Date();",
+          "const today = new Date(now.getTime() + 330 * 60 * 1000).toISOString().slice(0, 10);",
+          "const month = today.slice(0, 7);",
+          "const set = (key, value) => { if (!pm.environment.get(key)) pm.environment.set(key, value); };",
+          "set(\"runId\", Date.now().toString(36));",
+          "set(\"demoEmail\", \"postman-\" + pm.environment.get(\"runId\") + \"@example.test\");",
+          "set(\"demoPassword\", \"Postman9!\" + pm.variables.replaceIn(\"{{$guid}}\"));",
+          "set(\"newPassword\", \"Changed9!\" + pm.variables.replaceIn(\"{{$guid}}\"));",
+          "pm.variables.set(\"today\", today);",
+          "pm.variables.set(\"month\", month);",
+          "pm.variables.set(\"monthStart\", month + \"-01\");",
+          "pm.variables.set(\"monthNumber\", String(Number(month.slice(5))));",
+          "pm.variables.set(\"year\", month.slice(0, 4));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "description": "Read readiness (including MongoDB connectivity).",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Read readiness (including MongoDB connectivity).",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/health",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["health"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"status\": \"ok\"\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Read readiness (including MongoDB connectivity).",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/health",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["health"]
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Database unavailable.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "description": "Register and create default categories. Sets the refresh cookie.",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "register"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Asha Postman\",\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\",\n  \"confirmPassword\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "description": "Register and create default categories. Sets the refresh cookie.",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/register",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "register"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Asha Postman\",\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\",\n  \"confirmPassword\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"user\": {\n      \"_id\": \"67a000000000000000000001\",\n      \"name\": \"Asha Postman\",\n      \"email\": \"example@spendwise.test\",\n      \"currency\": \"INR\",\n      \"theme\": \"system\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"createdAt\": \"2026-12-01T00:00:00.000Z\",\n      \"updatedAt\": \"2026-12-01T00:00:00.000Z\"\n    },\n    \"accessToken\": \"example-token\"\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "POST",
+                "description": "Register and create default categories. Sets the refresh cookie.",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/register",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "register"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Asha Postman\",\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\",\n  \"confirmPassword\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Request origin is not allowed.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code < 300) pm.environment.set(\"accessToken\", pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in",
+          "request": {
+            "method": "POST",
+            "description": "Sign in and start a new session.",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "description": "Sign in and start a new session.",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "login"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"user\": {\n      \"_id\": \"67a000000000000000000001\",\n      \"name\": \"Asha Postman\",\n      \"email\": \"example@spendwise.test\",\n      \"currency\": \"INR\",\n      \"theme\": \"system\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"createdAt\": \"2026-12-01T00:00:00.000Z\",\n      \"updatedAt\": \"2026-12-01T00:00:00.000Z\"\n    },\n    \"accessToken\": \"example-token\"\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "POST",
+                "description": "Sign in and start a new session.",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "login"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Request origin is not allowed.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code < 300) pm.environment.set(\"accessToken\", pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rotate refresh token",
+          "request": {
+            "method": "POST",
+            "description": "Rotate the HttpOnly cookie and save a new access token.",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "refresh"]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "description": "Rotate the HttpOnly cookie and save a new access token.",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/refresh",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "refresh"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"user\": {\n      \"_id\": \"67a000000000000000000001\",\n      \"name\": \"Asha Postman\",\n      \"email\": \"example@spendwise.test\",\n      \"currency\": \"INR\",\n      \"theme\": \"system\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"createdAt\": \"2026-12-01T00:00:00.000Z\",\n      \"updatedAt\": \"2026-12-01T00:00:00.000Z\"\n    },\n    \"accessToken\": \"example-token\"\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "POST",
+                "description": "Rotate the HttpOnly cookie and save a new access token.",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/refresh",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "refresh"]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Request origin is not allowed.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code < 300) pm.environment.set(\"accessToken\", pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current user",
+          "request": {
+            "method": "GET",
+            "description": "Read the signed-in account.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "me"]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Read the signed-in account.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/me",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "me"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"_id\": \"67a000000000000000000001\",\n    \"name\": \"Asha Postman\",\n    \"email\": \"example@spendwise.test\",\n    \"currency\": \"INR\",\n    \"theme\": \"system\",\n    \"timezone\": \"Asia/Kolkata\",\n    \"createdAt\": \"2026-12-01T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-01T00:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Read the signed-in account.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/me",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "me"]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List active sessions",
+          "request": {
+            "method": "GET",
+            "description": "List current and remotely revocable sessions.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/sessions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "sessions"]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "List current and remotely revocable sessions.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/sessions",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "sessions"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": [\n    {\n      \"_id\": \"67a000000000000000000006\",\n      \"current\": false,\n      \"createdAt\": \"2026-01-01T10:00:00.000Z\",\n      \"expiresAt\": \"2026-01-31T10:00:00.000Z\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "List current and remotely revocable sessions.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/sessions",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "sessions"]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 200) { const other = pm.response.json().data.find(item => !item.current); if (other) pm.environment.set(\"sessionId\", other._id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke other session",
+          "request": {
+            "method": "DELETE",
+            "description": "Revoke another active session. Requires a second session.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/sessions/{{sessionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "sessions", "{{sessionId}}"]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "DELETE",
+                "description": "Revoke another active session. Requires a second session.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/sessions/{{sessionId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "sessions", "{{sessionId}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": null\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "DELETE",
+                "description": "Revoke another active session. Requires a second session.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/sessions/{{sessionId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "sessions", "{{sessionId}}"]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Account",
+      "item": [
+        {
+          "name": "Get profile",
+          "request": {
+            "method": "GET",
+            "description": "Read your name, email and preferences.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "profile"]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Read your name, email and preferences.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/users/profile",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "users", "profile"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"_id\": \"67a000000000000000000001\",\n    \"name\": \"Asha Postman\",\n    \"email\": \"example@spendwise.test\",\n    \"currency\": \"INR\",\n    \"theme\": \"system\",\n    \"timezone\": \"Asia/Kolkata\",\n    \"createdAt\": \"2026-12-01T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-01T00:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Read your name, email and preferences.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/users/profile",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "users", "profile"]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update profile",
+          "request": {
+            "method": "PUT",
+            "description": "Update the display name.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/profile",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "profile"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Asha Updated\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PUT",
+                "description": "Update the display name.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/users/profile",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "users", "profile"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Asha Updated\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"_id\": \"67a000000000000000000001\",\n    \"name\": \"Asha Postman\",\n    \"email\": \"example@spendwise.test\",\n    \"currency\": \"INR\",\n    \"theme\": \"system\",\n    \"timezone\": \"Asia/Kolkata\",\n    \"createdAt\": \"2026-12-01T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-01T00:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "PUT",
+                "description": "Update the display name.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/users/profile",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "users", "profile"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Asha Updated\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update preferences",
+          "request": {
+            "method": "PUT",
+            "description": "Persist light, dark or system appearance. Currency is INR.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/preferences",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "preferences"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"theme\": \"dark\",\n  \"currency\": \"INR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PUT",
+                "description": "Persist light, dark or system appearance. Currency is INR.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/users/preferences",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "users", "preferences"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"theme\": \"dark\",\n  \"currency\": \"INR\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"_id\": \"67a000000000000000000001\",\n    \"name\": \"Asha Postman\",\n    \"email\": \"example@spendwise.test\",\n    \"currency\": \"INR\",\n    \"theme\": \"system\",\n    \"timezone\": \"Asia/Kolkata\",\n    \"createdAt\": \"2026-12-01T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-01T00:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "PUT",
+                "description": "Persist light, dark or system appearance. Currency is INR.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/users/preferences",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "users", "preferences"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"theme\": \"dark\",\n  \"currency\": \"INR\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Categories",
+      "item": [
+        {
+          "name": "List categories",
+          "request": {
+            "method": "GET",
+            "description": "List owned defaults or custom categories.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories?type=expense",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "categories"],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "expense"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "List owned defaults or custom categories.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/categories?type=expense",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "categories"],
+                  "query": [
+                    {
+                      "key": "type",
+                      "value": "expense"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": [\n    {\n      \"_id\": \"67a000000000000000000002\",\n      \"userId\": \"67a000000000000000000001\",\n      \"name\": \"Groceries\",\n      \"type\": \"expense\",\n      \"color\": \"#2563eb\",\n      \"icon\": \"tag\",\n      \"isDefault\": false\n    }\n  ]\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "List owned defaults or custom categories.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/categories?type=expense",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "categories"],
+                  "query": [
+                    {
+                      "key": "type",
+                      "value": "expense"
+                    }
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create category",
+          "request": {
+            "method": "POST",
+            "description": "Create a custom expense category for the later transaction and budget examples.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "categories"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman {{runId}}\",\n  \"type\": \"expense\",\n  \"color\": \"#2563eb\",\n  \"icon\": \"tag\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "description": "Create a custom expense category for the later transaction and budget examples.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/categories",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "categories"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Postman {{runId}}\",\n  \"type\": \"expense\",\n  \"color\": \"#2563eb\",\n  \"icon\": \"tag\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"_id\": \"67a000000000000000000002\",\n    \"userId\": \"67a000000000000000000001\",\n    \"name\": \"Groceries\",\n    \"type\": \"expense\",\n    \"color\": \"#2563eb\",\n    \"icon\": \"tag\",\n    \"isDefault\": false\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "POST",
+                "description": "Create a custom expense category for the later transaction and budget examples.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/categories",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "categories"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Postman {{runId}}\",\n  \"type\": \"expense\",\n  \"color\": \"#2563eb\",\n  \"icon\": \"tag\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 201) pm.environment.set(\"categoryId\", pm.response.json().data._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get category",
+          "request": {
+            "method": "GET",
+            "description": "Fetch an owned category.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories/{{categoryId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "categories", "{{categoryId}}"]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Fetch an owned category.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/categories/{{categoryId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "categories", "{{categoryId}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"_id\": \"67a000000000000000000002\",\n    \"userId\": \"67a000000000000000000001\",\n    \"name\": \"Groceries\",\n    \"type\": \"expense\",\n    \"color\": \"#2563eb\",\n    \"icon\": \"tag\",\n    \"isDefault\": false\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Fetch an owned category.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/categories/{{categoryId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "categories", "{{categoryId}}"]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit category",
+          "request": {
+            "method": "PUT",
+            "description": "Change name, icon or color for a custom category. Keep the same transaction type.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories/{{categoryId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "categories", "{{categoryId}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Edited {{runId}}\",\n  \"type\": \"expense\",\n  \"color\": \"#7c3aed\",\n  \"icon\": \"receipt\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PUT",
+                "description": "Change name, icon or color for a custom category. Keep the same transaction type.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/categories/{{categoryId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "categories", "{{categoryId}}"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Edited {{runId}}\",\n  \"type\": \"expense\",\n  \"color\": \"#7c3aed\",\n  \"icon\": \"receipt\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"_id\": \"67a000000000000000000002\",\n    \"userId\": \"67a000000000000000000001\",\n    \"name\": \"Groceries\",\n    \"type\": \"expense\",\n    \"color\": \"#2563eb\",\n    \"icon\": \"tag\",\n    \"isDefault\": false\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "PUT",
+                "description": "Change name, icon or color for a custom category. Keep the same transaction type.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/categories/{{categoryId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "categories", "{{categoryId}}"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Edited {{runId}}\",\n  \"type\": \"expense\",\n  \"color\": \"#7c3aed\",\n  \"icon\": \"receipt\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Transactions",
+      "item": [
+        {
+          "name": "Create transaction",
+          "request": {
+            "method": "POST",
+            "description": "Create an expense. Amounts use integer paise.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transactions",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transactions"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"expense\",\n  \"title\": \"Postman groceries\",\n  \"amountPaise\": 149900,\n  \"categoryId\": \"{{categoryId}}\",\n  \"transactionDate\": \"{{today}}\",\n  \"paymentMethod\": \"UPI\",\n  \"description\": \"Example grocery purchase\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "description": "Create an expense. Amounts use integer paise.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/transactions",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "transactions"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"type\": \"expense\",\n  \"title\": \"Postman groceries\",\n  \"amountPaise\": 149900,\n  \"categoryId\": \"{{categoryId}}\",\n  \"transactionDate\": \"{{today}}\",\n  \"paymentMethod\": \"UPI\",\n  \"description\": \"Example grocery purchase\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"_id\": \"67a000000000000000000003\",\n    \"userId\": \"67a000000000000000000001\",\n    \"categoryId\": \"67a000000000000000000002\",\n    \"title\": \"Postman groceries\",\n    \"amountPaise\": 159900,\n    \"type\": \"expense\",\n    \"transactionDate\": \"2026-12-03T18:30:00.000Z\",\n    \"paymentMethod\": \"UPI\",\n    \"description\": \"Adjusted total\",\n    \"createdAt\": \"2026-12-04T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-04T00:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "POST",
+                "description": "Create an expense. Amounts use integer paise.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/transactions",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "transactions"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"type\": \"expense\",\n  \"title\": \"Postman groceries\",\n  \"amountPaise\": 149900,\n  \"categoryId\": \"{{categoryId}}\",\n  \"transactionDate\": \"{{today}}\",\n  \"paymentMethod\": \"UPI\",\n  \"description\": \"Example grocery purchase\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 201) pm.environment.set(\"transactionId\", pm.response.json().data._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List transactions",
+          "request": {
+            "method": "GET",
+            "description": "Search, filter, sort and paginate. Optional blank filters should be disabled.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transactions?search=groceries&type=expense&categoryId={{categoryId}}&paymentMethod=UPI&from={{monthStart}}&to={{today}}&sort=date-desc&page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transactions"],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "groceries"
+                },
+                {
+                  "key": "type",
+                  "value": "expense"
+                },
+                {
+                  "key": "categoryId",
+                  "value": "{{categoryId}}"
+                },
+                {
+                  "key": "paymentMethod",
+                  "value": "UPI"
+                },
+                {
+                  "key": "from",
+                  "value": "{{monthStart}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{today}}"
+                },
+                {
+                  "key": "sort",
+                  "value": "date-desc"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Search, filter, sort and paginate. Optional blank filters should be disabled.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/transactions?search=groceries&type=expense&categoryId={{categoryId}}&paymentMethod=UPI&from={{monthStart}}&to={{today}}&sort=date-desc&page=1&limit=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "transactions"],
+                  "query": [
+                    {
+                      "key": "search",
+                      "value": "groceries"
+                    },
+                    {
+                      "key": "type",
+                      "value": "expense"
+                    },
+                    {
+                      "key": "categoryId",
+                      "value": "{{categoryId}}"
+                    },
+                    {
+                      "key": "paymentMethod",
+                      "value": "UPI"
+                    },
+                    {
+                      "key": "from",
+                      "value": "{{monthStart}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{today}}"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "date-desc"
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"_id\": \"67a000000000000000000003\",\n      \"userId\": \"67a000000000000000000001\",\n      \"categoryId\": \"67a000000000000000000002\",\n      \"title\": \"Postman groceries\",\n      \"amountPaise\": 159900,\n      \"type\": \"expense\",\n      \"transactionDate\": \"2026-12-03T18:30:00.000Z\",\n      \"paymentMethod\": \"UPI\",\n      \"description\": \"Adjusted total\",\n      \"createdAt\": \"2026-12-04T00:00:00.000Z\",\n      \"updatedAt\": \"2026-12-04T00:00:00.000Z\"\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Search, filter, sort and paginate. Optional blank filters should be disabled.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/transactions?search=groceries&type=expense&categoryId={{categoryId}}&paymentMethod=UPI&from={{monthStart}}&to={{today}}&sort=date-desc&page=1&limit=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "transactions"],
+                  "query": [
+                    {
+                      "key": "search",
+                      "value": "groceries"
+                    },
+                    {
+                      "key": "type",
+                      "value": "expense"
+                    },
+                    {
+                      "key": "categoryId",
+                      "value": "{{categoryId}}"
+                    },
+                    {
+                      "key": "paymentMethod",
+                      "value": "UPI"
+                    },
+                    {
+                      "key": "from",
+                      "value": "{{monthStart}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{today}}"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "date-desc"
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    }
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get transaction",
+          "request": {
+            "method": "GET",
+            "description": "Get one owned transaction and populated category.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transactions/{{transactionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transactions", "{{transactionId}}"]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Get one owned transaction and populated category.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/transactions/{{transactionId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "transactions", "{{transactionId}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"_id\": \"67a000000000000000000003\",\n    \"userId\": \"67a000000000000000000001\",\n    \"categoryId\": \"67a000000000000000000002\",\n    \"title\": \"Postman groceries\",\n    \"amountPaise\": 159900,\n    \"type\": \"expense\",\n    \"transactionDate\": \"2026-12-03T18:30:00.000Z\",\n    \"paymentMethod\": \"UPI\",\n    \"description\": \"Adjusted total\",\n    \"createdAt\": \"2026-12-04T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-04T00:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Get one owned transaction and populated category.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/transactions/{{transactionId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "transactions", "{{transactionId}}"]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit transaction",
+          "request": {
+            "method": "PUT",
+            "description": "Replace editable transaction fields.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transactions/{{transactionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transactions", "{{transactionId}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"expense\",\n  \"title\": \"Postman groceries\",\n  \"amountPaise\": 159900,\n  \"categoryId\": \"{{categoryId}}\",\n  \"transactionDate\": \"{{today}}\",\n  \"paymentMethod\": \"UPI\",\n  \"description\": \"Adjusted total\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PUT",
+                "description": "Replace editable transaction fields.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/transactions/{{transactionId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "transactions", "{{transactionId}}"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"type\": \"expense\",\n  \"title\": \"Postman groceries\",\n  \"amountPaise\": 159900,\n  \"categoryId\": \"{{categoryId}}\",\n  \"transactionDate\": \"{{today}}\",\n  \"paymentMethod\": \"UPI\",\n  \"description\": \"Adjusted total\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"_id\": \"67a000000000000000000003\",\n    \"userId\": \"67a000000000000000000001\",\n    \"categoryId\": \"67a000000000000000000002\",\n    \"title\": \"Postman groceries\",\n    \"amountPaise\": 159900,\n    \"type\": \"expense\",\n    \"transactionDate\": \"2026-12-03T18:30:00.000Z\",\n    \"paymentMethod\": \"UPI\",\n    \"description\": \"Adjusted total\",\n    \"createdAt\": \"2026-12-04T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-04T00:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "PUT",
+                "description": "Replace editable transaction fields.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/transactions/{{transactionId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "transactions", "{{transactionId}}"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"type\": \"expense\",\n  \"title\": \"Postman groceries\",\n  \"amountPaise\": 159900,\n  \"categoryId\": \"{{categoryId}}\",\n  \"transactionDate\": \"{{today}}\",\n  \"paymentMethod\": \"UPI\",\n  \"description\": \"Adjusted total\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Export filtered transactions",
+          "request": {
+            "method": "GET",
+            "description": "Download transaction CSV for all filtered records.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transactions/export?search=groceries&type=expense&categoryId={{categoryId}}&paymentMethod=UPI&from={{monthStart}}&to={{today}}&sort=date-desc",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transactions", "export"],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "groceries"
+                },
+                {
+                  "key": "type",
+                  "value": "expense"
+                },
+                {
+                  "key": "categoryId",
+                  "value": "{{categoryId}}"
+                },
+                {
+                  "key": "paymentMethod",
+                  "value": "UPI"
+                },
+                {
+                  "key": "from",
+                  "value": "{{monthStart}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{today}}"
+                },
+                {
+                  "key": "sort",
+                  "value": "date-desc"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Download transaction CSV for all filtered records.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/transactions/export?search=groceries&type=expense&categoryId={{categoryId}}&paymentMethod=UPI&from={{monthStart}}&to={{today}}&sort=date-desc",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "transactions", "export"],
+                  "query": [
+                    {
+                      "key": "search",
+                      "value": "groceries"
+                    },
+                    {
+                      "key": "type",
+                      "value": "expense"
+                    },
+                    {
+                      "key": "categoryId",
+                      "value": "{{categoryId}}"
+                    },
+                    {
+                      "key": "paymentMethod",
+                      "value": "UPI"
+                    },
+                    {
+                      "key": "from",
+                      "value": "{{monthStart}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{today}}"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "date-desc"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/csv; charset=utf-8"
+                }
+              ],
+              "body": "\"Date\",\"Title\",\"Type\",\"Category\",\"Amount (INR)\",\"Payment method\",\"Description\"\r\n\"2026-12-04\",\"Postman groceries\",\"expense\",\"Groceries\",\"1599.00\",\"UPI\",\"Adjusted total\"\r\n"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Download transaction CSV for all filtered records.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/transactions/export?search=groceries&type=expense&categoryId={{categoryId}}&paymentMethod=UPI&from={{monthStart}}&to={{today}}&sort=date-desc",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "transactions", "export"],
+                  "query": [
+                    {
+                      "key": "search",
+                      "value": "groceries"
+                    },
+                    {
+                      "key": "type",
+                      "value": "expense"
+                    },
+                    {
+                      "key": "categoryId",
+                      "value": "{{categoryId}}"
+                    },
+                    {
+                      "key": "paymentMethod",
+                      "value": "UPI"
+                    },
+                    {
+                      "key": "from",
+                      "value": "{{monthStart}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{today}}"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "date-desc"
+                    }
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSV attachment\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/csv\"); pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Budgets",
+      "item": [
+        {
+          "name": "Create budget",
+          "request": {
+            "method": "POST",
+            "description": "Set a category limit. Set categoryId to null for an overall limit.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/budgets",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "budgets"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{categoryId}}\",\n  \"month\": {{monthNumber}},\n  \"year\": {{year}},\n  \"limitPaise\": 200000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "description": "Set a category limit. Set categoryId to null for an overall limit.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/budgets",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "budgets"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"categoryId\": \"{{categoryId}}\",\n  \"month\": {{monthNumber}},\n  \"year\": {{year}},\n  \"limitPaise\": 200000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"_id\": \"67a000000000000000000004\",\n    \"userId\": \"67a000000000000000000001\",\n    \"categoryId\": \"67a000000000000000000002\",\n    \"year\": 2026,\n    \"month\": 12,\n    \"limitPaise\": 200000\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "POST",
+                "description": "Set a category limit. Set categoryId to null for an overall limit.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/budgets",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "budgets"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"categoryId\": \"{{categoryId}}\",\n  \"month\": {{monthNumber}},\n  \"year\": {{year}},\n  \"limitPaise\": 200000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 201) pm.environment.set(\"budgetId\", pm.response.json().data._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List budgets",
+          "request": {
+            "method": "GET",
+            "description": "List limits and spending for the selected month.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/budgets?month={{month}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "budgets"],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "{{month}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "List limits and spending for the selected month.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/budgets?month={{month}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "budgets"],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "{{month}}"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": [\n    {\n      \"_id\": \"67a000000000000000000004\",\n      \"userId\": \"67a000000000000000000001\",\n      \"categoryId\": {\n        \"_id\": \"67a000000000000000000002\",\n        \"userId\": \"67a000000000000000000001\",\n        \"name\": \"Groceries\",\n        \"type\": \"expense\",\n        \"color\": \"#2563eb\",\n        \"icon\": \"tag\",\n        \"isDefault\": false\n      },\n      \"year\": 2026,\n      \"month\": 12,\n      \"limitPaise\": 200000,\n      \"spentPaise\": 159900,\n      \"remainingPaise\": 40100,\n      \"progress\": 79.95,\n      \"status\": \"on-track\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "List limits and spending for the selected month.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/budgets?month={{month}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "budgets"],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "{{month}}"
+                    }
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get budget",
+          "request": {
+            "method": "GET",
+            "description": "Read the configured limit.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/budgets/{{budgetId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "budgets", "{{budgetId}}"]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Read the configured limit.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/budgets/{{budgetId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "budgets", "{{budgetId}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"_id\": \"67a000000000000000000004\",\n    \"userId\": \"67a000000000000000000001\",\n    \"categoryId\": \"67a000000000000000000002\",\n    \"year\": 2026,\n    \"month\": 12,\n    \"limitPaise\": 200000\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Read the configured limit.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/budgets/{{budgetId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "budgets", "{{budgetId}}"]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit budget",
+          "request": {
+            "method": "PUT",
+            "description": "Change the scope, month or limit.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/budgets/{{budgetId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "budgets", "{{budgetId}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{categoryId}}\",\n  \"month\": {{monthNumber}},\n  \"year\": {{year}},\n  \"limitPaise\": 240000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PUT",
+                "description": "Change the scope, month or limit.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/budgets/{{budgetId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "budgets", "{{budgetId}}"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"categoryId\": \"{{categoryId}}\",\n  \"month\": {{monthNumber}},\n  \"year\": {{year}},\n  \"limitPaise\": 240000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"_id\": \"67a000000000000000000004\",\n    \"userId\": \"67a000000000000000000001\",\n    \"categoryId\": \"67a000000000000000000002\",\n    \"year\": 2026,\n    \"month\": 12,\n    \"limitPaise\": 200000\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "PUT",
+                "description": "Change the scope, month or limit.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/budgets/{{budgetId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "budgets", "{{budgetId}}"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"categoryId\": \"{{categoryId}}\",\n  \"month\": {{monthNumber}},\n  \"year\": {{year}},\n  \"limitPaise\": 240000\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Dashboard summary",
+          "request": {
+            "method": "GET",
+            "description": "Read all-time balance and monthly totals with budget progress.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dashboard/summary?month={{month}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "dashboard", "summary"],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "{{month}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Read all-time balance and monthly totals with budget progress.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/dashboard/summary?month={{month}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "dashboard", "summary"],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "{{month}}"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"month\": \"2026-12\",\n    \"balancePaise\": -159900,\n    \"incomePaise\": 0,\n    \"expensePaise\": 159900,\n    \"savingsPaise\": -159900,\n    \"count\": 1,\n    \"savingsPercent\": null,\n    \"budgetPaise\": null,\n    \"remainingBudgetPaise\": null,\n    \"budgets\": []\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Read all-time balance and monthly totals with budget progress.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/dashboard/summary?month={{month}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "dashboard", "summary"],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "{{month}}"
+                    }
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dashboard trends",
+          "request": {
+            "method": "GET",
+            "description": "Read current-month daily and trailing six-month monthly data.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dashboard/trends?month={{month}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "dashboard", "trends"],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "{{month}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Read current-month daily and trailing six-month monthly data.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/dashboard/trends?month={{month}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "dashboard", "trends"],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "{{month}}"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"daily\": [\n      {\n        \"key\": \"2026-12-01\",\n        \"incomePaise\": 0,\n        \"expensePaise\": 0,\n        \"savingsPaise\": 0,\n        \"count\": 0\n      }\n    ],\n    \"monthly\": []\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Read current-month daily and trailing six-month monthly data.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/dashboard/trends?month={{month}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "dashboard", "trends"],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "{{month}}"
+                    }
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dashboard categories",
+          "request": {
+            "method": "GET",
+            "description": "Rank expense categories for the selected month.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dashboard/categories?month={{month}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "dashboard", "categories"],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "{{month}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Rank expense categories for the selected month.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/dashboard/categories?month={{month}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "dashboard", "categories"],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "{{month}}"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": [\n    {\n      \"_id\": \"67a000000000000000000002\",\n      \"name\": \"Groceries\",\n      \"color\": \"#2563eb\",\n      \"icon\": \"tag\",\n      \"amountPaise\": 159900,\n      \"count\": 1\n    }\n  ]\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Rank expense categories for the selected month.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/dashboard/categories?month={{month}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "dashboard", "categories"],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "{{month}}"
+                    }
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recent transactions",
+          "request": {
+            "method": "GET",
+            "description": "Get the five newest records within the month.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/dashboard/recent-transactions?month={{month}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "dashboard", "recent-transactions"],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "{{month}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Get the five newest records within the month.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/dashboard/recent-transactions?month={{month}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "dashboard", "recent-transactions"],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "{{month}}"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": [\n    {\n      \"_id\": \"67a000000000000000000003\",\n      \"userId\": \"67a000000000000000000001\",\n      \"categoryId\": \"67a000000000000000000002\",\n      \"title\": \"Postman groceries\",\n      \"amountPaise\": 159900,\n      \"type\": \"expense\",\n      \"transactionDate\": \"2026-12-03T18:30:00.000Z\",\n      \"paymentMethod\": \"UPI\",\n      \"description\": \"Adjusted total\",\n      \"createdAt\": \"2026-12-04T00:00:00.000Z\",\n      \"updatedAt\": \"2026-12-04T00:00:00.000Z\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Get the five newest records within the month.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/dashboard/recent-transactions?month={{month}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "dashboard", "recent-transactions"],
+                  "query": [
+                    {
+                      "key": "month",
+                      "value": "{{month}}"
+                    }
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Monthly report",
+          "request": {
+            "method": "GET",
+            "description": "Summaries and a zero-filled monthly series.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/monthly?from={{monthStart}}&to={{today}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "reports", "monthly"],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{monthStart}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{today}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Summaries and a zero-filled monthly series.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reports/monthly?from={{monthStart}}&to={{today}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "reports", "monthly"],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "{{monthStart}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{today}}"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": {\n    \"monthly\": [],\n    \"incomePaise\": 0,\n    \"expensePaise\": 159900,\n    \"savingsPaise\": -159900,\n    \"count\": 1,\n    \"averageDailyPaise\": 39975,\n    \"highestCategory\": {\n      \"name\": \"Groceries\",\n      \"amountPaise\": 159900\n    }\n  }\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Summaries and a zero-filled monthly series.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reports/monthly?from={{monthStart}}&to={{today}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "reports", "monthly"],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "{{monthStart}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{today}}"
+                    }
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Report categories",
+          "request": {
+            "method": "GET",
+            "description": "Expense category totals for an inclusive range.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/categories?from={{monthStart}}&to={{today}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "reports", "categories"],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{monthStart}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{today}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Expense category totals for an inclusive range.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reports/categories?from={{monthStart}}&to={{today}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "reports", "categories"],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "{{monthStart}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{today}}"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": [\n    {\n      \"_id\": \"67a000000000000000000002\",\n      \"name\": \"Groceries\",\n      \"color\": \"#2563eb\",\n      \"icon\": \"tag\",\n      \"amountPaise\": 159900,\n      \"count\": 1\n    }\n  ]\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Expense category totals for an inclusive range.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reports/categories?from={{monthStart}}&to={{today}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "reports", "categories"],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "{{monthStart}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{today}}"
+                    }
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Income versus expenses",
+          "request": {
+            "method": "GET",
+            "description": "Monthly income, expense, savings and count.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/income-expense?from={{monthStart}}&to={{today}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "reports", "income-expense"],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{monthStart}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{today}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Monthly income, expense, savings and count.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reports/income-expense?from={{monthStart}}&to={{today}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "reports", "income-expense"],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "{{monthStart}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{today}}"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": [\n    {\n      \"key\": \"2026-12\",\n      \"incomePaise\": 0,\n      \"expensePaise\": 159900,\n      \"savingsPaise\": -159900,\n      \"count\": 1\n    }\n  ]\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Monthly income, expense, savings and count.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reports/income-expense?from={{monthStart}}&to={{today}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "reports", "income-expense"],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "{{monthStart}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{today}}"
+                    }
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Monthly savings",
+          "request": {
+            "method": "GET",
+            "description": "Monthly savings values.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/savings?from={{monthStart}}&to={{today}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "reports", "savings"],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{monthStart}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{today}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Monthly savings values.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reports/savings?from={{monthStart}}&to={{today}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "reports", "savings"],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "{{monthStart}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{today}}"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": [\n    {\n      \"key\": \"2026-12\",\n      \"savingsPaise\": -159900\n    }\n  ]\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Monthly savings values.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reports/savings?from={{monthStart}}&to={{today}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "reports", "savings"],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "{{monthStart}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{today}}"
+                    }
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Export monthly report",
+          "request": {
+            "method": "GET",
+            "description": "Download monthly report CSV.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reports/export?from={{monthStart}}&to={{today}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "reports", "export"],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{monthStart}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{today}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Download monthly report CSV.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reports/export?from={{monthStart}}&to={{today}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "reports", "export"],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "{{monthStart}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{today}}"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/csv; charset=utf-8"
+                }
+              ],
+              "body": "\"Month\",\"Income (INR)\",\"Expense (INR)\",\"Savings (INR)\",\"Transactions\"\r\n\"2026-12\",\"0.00\",\"1599.00\",\"-1599.00\",\"1\"\r\n"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Download monthly report CSV.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/reports/export?from={{monthStart}}&to={{today}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "reports", "export"],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "{{monthStart}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{today}}"
+                    }
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSV attachment\", () => { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/csv\"); pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Clean up",
+      "item": [
+        {
+          "name": "Delete budget",
+          "request": {
+            "method": "DELETE",
+            "description": "Remove the sample budget.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/budgets/{{budgetId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "budgets", "{{budgetId}}"]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "DELETE",
+                "description": "Remove the sample budget.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/budgets/{{budgetId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "budgets", "{{budgetId}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": null\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "DELETE",
+                "description": "Remove the sample budget.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/budgets/{{budgetId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "budgets", "{{budgetId}}"]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete transaction",
+          "request": {
+            "method": "DELETE",
+            "description": "Delete the sample transaction.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/transactions/{{transactionId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "transactions", "{{transactionId}}"]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "DELETE",
+                "description": "Delete the sample transaction.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/transactions/{{transactionId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "transactions", "{{transactionId}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": null\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "DELETE",
+                "description": "Delete the sample transaction.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/transactions/{{transactionId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "transactions", "{{transactionId}}"]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete category",
+          "request": {
+            "method": "DELETE",
+            "description": "Delete the unused sample category after removing its references.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/categories/{{categoryId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "categories", "{{categoryId}}"]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "DELETE",
+                "description": "Delete the unused sample category after removing its references.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/categories/{{categoryId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "categories", "{{categoryId}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": null\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "DELETE",
+                "description": "Delete the unused sample category after removing its references.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/categories/{{categoryId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "categories", "{{categoryId}}"]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change password",
+          "request": {
+            "method": "PUT",
+            "description": "Change password and revoke all sessions. Run late in the collection.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/change-password",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "change-password"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"{{demoPassword}}\",\n  \"password\": \"{{newPassword}}\",\n  \"confirmPassword\": \"{{newPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "PUT",
+                "description": "Change password and revoke all sessions. Run late in the collection.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/change-password",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "change-password"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"currentPassword\": \"{{demoPassword}}\",\n  \"password\": \"{{newPassword}}\",\n  \"confirmPassword\": \"{{newPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": null\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "PUT",
+                "description": "Change password and revoke all sessions. Run late in the collection.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/change-password",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "change-password"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"currentPassword\": \"{{demoPassword}}\",\n  \"password\": \"{{newPassword}}\",\n  \"confirmPassword\": \"{{newPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Your session expired. Sign in again.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 200) pm.environment.unset(\"accessToken\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out",
+          "request": {
+            "method": "POST",
+            "description": "End the browser session and clear its cookie. Safe to repeat.",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "logout"]
+            }
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "description": "End the browser session and clear its cookie. Safe to repeat.",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/logout",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "logout"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Operation successful\",\n  \"data\": null\n}"
+            },
+            {
+              "name": "Error example",
+              "originalRequest": {
+                "method": "POST",
+                "description": "End the browser session and clear its cookie. Safe to repeat.",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/logout",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "logout"]
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\"success\":false,\"message\":\"Request origin is not allowed.\",\"errors\":[]}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success envelope\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "if (pm.response.code === 200) pm.environment.unset(\"accessToken\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
