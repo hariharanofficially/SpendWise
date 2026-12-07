@@ -21,7 +21,7 @@ import { useResource } from '../../hooks/useResource';
 import { useSubmit } from '../../hooks/useSubmit';
 import { authService } from '../../services/auth';
 import { userService } from '../../services/user';
-import { errorMessage } from '../../api/client';
+import { errorMessage } from '../../api/response';
 import { changeSchema, nameRule } from '../../validation/forms';
 import { displayDate } from '../../utils/format';
 const profileSchema = z.object({ name: nameRule });

@@ -1,6 +1,6 @@
 import { Category } from '../models/index.js';
-import { shiftDay, shiftMonth } from '../utils/dates.js';
-import { summarize } from './ledger.js';
+import { monthRange, shiftDay, shiftMonth } from '../utils/dates.js';
+import { budgetsFor, listTransactions, summarize, transactionFilter } from './ledger.js';
 
 export async function categoryTotals(userId, range) {
   const rows = await summarize(userId, range, 'category', true);
@@ -32,4 +32,52 @@ export async function trend(userId, range, unit) {
   for (let key = first; key <= last; key = shift(key, 1))
     values.push({ key, ...totals(groups.get(key) ?? []) });
   return values;
+}
+
+export async function dashboardOverview(userId, month) {
+  const [all, current, budgets] = await Promise.all([
+    summarize(userId),
+    summarize(userId, monthRange(month)),
+    budgetsFor(userId, month),
+  ]);
+  const monthly = totals(current);
+  const overall = budgets.find((item) => !item.categoryId);
+  return {
+    month,
+    balancePaise: totals(all).savingsPaise,
+    ...monthly,
+    savingsPercent: monthly.incomePaise ? (monthly.savingsPaise / monthly.incomePaise) * 100 : null,
+    budgetPaise: overall?.limitPaise ?? null,
+    remainingBudgetPaise: overall?.remainingPaise ?? null,
+    budgets,
+  };
+}
+
+export async function dashboardSeries(userId, month) {
+  const range = monthRange(month);
+  const [daily, monthly] = await Promise.all([
+    trend(userId, range, 'day'),
+    trend(userId, { from: shiftMonth(month, -5) + '-01', to: range.to }, 'month'),
+  ]);
+  return { daily, monthly };
+}
+
+export function recentTransactions(userId, month) {
+  return listTransactions(transactionFilter(userId, monthRange(month))).limit(5);
+}
+
+export async function reportOverview(userId, dates) {
+  const [monthly, categories, summary] = await Promise.all([
+    trend(userId, dates, 'month'),
+    categoryTotals(userId, dates),
+    summarize(userId, dates),
+  ]);
+  const normalized = totals(summary);
+  const days = (new Date(dates.to) - new Date(dates.from)) / 86_400_000 + 1;
+  return {
+    monthly,
+    ...normalized,
+    averageDailyPaise: Math.round(normalized.expensePaise / days),
+    highestCategory: categories[0] ?? null,
+  };
 }

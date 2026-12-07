@@ -1,11 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
 import jwt from 'jsonwebtoken';
-import { config, production } from '../config/environment.js';
+import { config } from '../config/environment.js';
 import { RefreshToken, User } from '../models/index.js';
-import { HttpError } from '../utils/http.js';
+import { HttpError, required } from '../utils/http.js';
 
-const name = 'spendwise_refresh';
-const cookie = { httpOnly: true, secure: production, sameSite: 'strict', path: '/api/v1/auth' };
 const lifetime = 30 * 24 * 60 * 60 * 1000;
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 const randomToken = () => randomBytes(48).toString('base64url');
@@ -21,9 +19,7 @@ export const profile = ({ _id, name, email, currency, theme, timezone, createdAt
   updatedAt,
 });
 
-export function grantSession(res, user, { session, token }) {
-  res.cookie(name, token, { ...cookie, maxAge: session.expiresAt - Date.now() });
-  res.set('Cache-Control', 'no-store');
+export function sessionPayload(user, session) {
   return {
     user: profile(user),
     accessToken: jwt.sign({ sid: session.id, pv: user.passwordVersion }, config.JWT_SECRET, {
@@ -50,14 +46,7 @@ export async function prepareSession(user, dbSession) {
   );
   return { session, token };
 }
-export function verifyOrigin(req, _res, next) {
-  const origin = req.get('origin');
-  if (!config.CLIENT_ORIGINS.includes(origin))
-    return next(new HttpError(403, 'Request origin is not allowed.'));
-  next();
-}
-export async function rotateSession(req, res) {
-  const previous = req.cookies[name];
+export async function rotateSession(previous) {
   if (!previous) throw expired();
   const token = randomToken();
   // Compare and replace in one database operation so overlapping refreshes cannot reuse a token.
@@ -69,22 +58,41 @@ export async function rotateSession(req, res) {
   if (!session) throw expired();
   const user = await User.findById(session.userId).select('+passwordVersion');
   if (!user || user.passwordVersion !== session.passwordVersion) throw expired();
-  return grantSession(res, user, { session, token });
+  return { user, grant: { session, token } };
 }
-export async function endSession(req, res) {
-  const token = req.cookies[name];
+export async function revokeRefreshToken(token) {
   if (token)
     await RefreshToken.updateOne(
       { tokenHash: hash(token), revokedAt: null },
       { $set: { revokedAt: new Date() } },
     );
-  clearRefreshCookie(res);
 }
-export function clearRefreshCookie(res) {
-  res.clearCookie(name, cookie).set('Cache-Control', 'no-store');
+
+export async function activeSessions(user, currentId) {
+  const rows = await RefreshToken.find({
+    userId: user.id,
+    revokedAt: null,
+    expiresAt: { $gt: new Date() },
+    passwordVersion: user.passwordVersion,
+  })
+    .sort({ createdAt: -1 })
+    .select('_id createdAt expiresAt')
+    .lean();
+  return rows.map((row) => ({ ...row, current: String(row._id) === currentId }));
 }
-export async function authenticate(req, _res, next) {
-  const bearer = req.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
+
+export async function revokeOtherSession(userId, sessionId, currentId) {
+  if (sessionId === currentId)
+    throw new HttpError(409, 'Use Sign out to end this browser session.');
+  required(
+    await RefreshToken.findOneAndUpdate(
+      { _id: sessionId, userId, revokedAt: null, expiresAt: { $gt: new Date() } },
+      { $set: { revokedAt: new Date() } },
+    ),
+  );
+}
+
+export async function verifyAccessToken(bearer) {
   let payload;
   try {
     payload = jwt.verify(bearer, config.JWT_SECRET, {
@@ -105,7 +113,5 @@ export async function authenticate(req, _res, next) {
     }),
   ]);
   if (!user || !session || user.passwordVersion !== payload.pv) throw expired();
-  req.user = user;
-  req.sessionId = payload.sid;
-  next();
+  return { user, sessionId: payload.sid };
 }

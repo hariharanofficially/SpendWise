@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { errorMessage } from '../api/client';
+import { errorMessage } from '../api/response';
 export function useDelete(remove, onRemoved) {
   const [target, setTarget] = useState(null);
   const [busy, setBusy] = useState(false);

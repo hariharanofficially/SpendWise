@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { describe, expect, it, beforeAll, vi } from 'vitest';
@@ -20,6 +21,24 @@ const modify = (client, method, path, token, body) =>
     .set('Authorization', 'Bearer ' + token)
     .send(body);
 const register = (client, email) => write(client, '/auth/register', registerBody(email));
+
+it('reports database readiness and applies the allowed origin', async () => {
+  const client = request(app);
+  const ready = await client.get('/health').set('Origin', origin).expect(200);
+  expect(ready.body.data).toEqual({ status: 'ok' });
+  expect(ready.headers['access-control-allow-origin']).toBe(origin);
+  expect(ready.headers['access-control-allow-credentials']).toBe('true');
+  await client.get('/health').set('Origin', 'https://unlisted.example.test').expect(403);
+  const ping = vi
+    .spyOn(mongoose.connection.db, 'command')
+    .mockRejectedValueOnce(new Error('Offline'));
+  try {
+    const unavailable = await client.get('/health').expect(503);
+    expect(unavailable.body).toMatchObject({ success: false, message: 'Database unavailable.' });
+  } finally {
+    ping.mockRestore();
+  }
+});
 describe('authentication', () => {
   it('rolls back registration when creating its initial session fails', async () => {
     const email = 'rollback@example.test';

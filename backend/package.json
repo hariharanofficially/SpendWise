@@ -3,10 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node scripts/dev.js",
+    "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "vitest run",
-    "seed": "node scripts/seed.js"
+    "test": "vitest run"
   },
   "dependencies": {
     "express": "^5.2.0",

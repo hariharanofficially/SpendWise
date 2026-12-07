@@ -48,6 +48,10 @@ test('registers, signs in, manages the ledger, exports CSV and restores a sessio
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
   await add(page, { type: 'income', title: 'Monthly salary', amount: '75000', category: 'Salary' });
+  await expect(page.locator('.app-toast').filter({ hasText: 'Transaction added.' })).toHaveCSS(
+    'pointer-events',
+    'none',
+  );
   await add(page, { type: 'expense', title: 'Apartment rent', amount: '18000', category: 'Rent' });
   await navigate(page, isMobile, 'Dashboard');
   await expect(page.getByText(money(57000), { exact: true }).first()).toBeVisible();

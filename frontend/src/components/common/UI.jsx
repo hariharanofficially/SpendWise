@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
-import { errorMessage } from '../../api/client';
+import { errorMessage } from '../../api/response';
 
 export const LoadingSpinner = () => (
   <LoaderCircle className="spinner" size={18} aria-hidden="true" />
@@ -66,7 +66,10 @@ export function Alert({ children, tone = 'danger' }) {
   );
 }
 export const Toast = () => (
-  <Toaster position="bottom-right" toastOptions={{ className: 'app-toast' }} />
+  <Toaster
+    position="bottom-right"
+    toastOptions={{ className: 'app-toast', style: { pointerEvents: 'none' } }}
+  />
 );
 export const PageHeader = ({ title, description, children }) => (
   <header className="page-header">

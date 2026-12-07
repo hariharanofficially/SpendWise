@@ -21,7 +21,7 @@ import { useResource } from '../../hooks/useResource';
 import { useDelete } from '../../hooks/useDelete';
 import { categoryService } from '../../services/categories';
 import { transactionService } from '../../services/transactions';
-import { csvErrorMessage } from '../../api/client';
+import { csvErrorMessage } from '../../api/response';
 import { downloadCsv, paymentMethods } from '../../utils/format';
 const initial = {
   search: '',

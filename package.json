@@ -20,8 +20,7 @@
     "test:backend": "npm -w backend test",
     "test:e2e": "playwright test",
     "lint": "eslint .",
-    "format": "prettier --write .",
-    "seed": "npm -w backend run seed"
+    "format": "prettier --write ."
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",

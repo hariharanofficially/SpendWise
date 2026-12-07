@@ -36,6 +36,38 @@ export const listTransactions = (match, sort = 'date-desc') => {
     .lean();
 };
 
+export function transactionCursor(userId, filter) {
+  return listTransactions(transactionFilter(userId, filter), filter.sort).cursor();
+}
+
+export async function paginateTransactions(userId, filter) {
+  const match = transactionFilter(userId, filter);
+  const { page, limit, sort } = filter;
+  const total = await Transaction.countDocuments(match);
+  const totalPages = Math.ceil(total / limit);
+  const actualPage = Math.min(page, Math.max(1, totalPages));
+  const data = await listTransactions(match, sort)
+    .skip((actualPage - 1) * limit)
+    .limit(limit);
+  return { data, pagination: { page: actualPage, limit, total, totalPages } };
+}
+
+export async function findTransaction(userId, id) {
+  return required(
+    await Transaction.findOne({ _id: id, userId }).populate('categoryId', 'name color icon type'),
+  );
+}
+
+export async function findBudget(userId, id) {
+  return required(await Budget.findOne({ _id: id, userId }));
+}
+
+export const updateTransaction = (userId, id, values) =>
+  saveReferenced(Transaction, userId, values, id);
+export const removeTransaction = (userId, id) => removeReferenced(Transaction, userId, id);
+export const saveBudget = (userId, values, id) => saveReferenced(Budget, userId, values, id);
+export const removeBudget = (userId, id) => removeReferenced(Budget, userId, id);
+
 // Keep category references and their owning records in the same database transaction.
 export async function saveReferenced(Model, userId, values, id, existingSession) {
   const write = async (session) => {

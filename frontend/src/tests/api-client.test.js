@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { api, replaceSession, sessionApi, sessionListener } from '../api/client';
+import { getReports } from '../services/reports';
 
 const grant = (id, accessToken) => ({ user: { _id: id }, accessToken });
 const response = (config, data) => ({ config, status: 200, statusText: 'OK', headers: {}, data });
@@ -39,6 +40,44 @@ it('does not dispatch protected requests after the session is cleared', async ()
   api.defaults.adapter = send;
   await expect(api.get('/example')).rejects.toHaveProperty('code', 'ERR_CANCELED');
   expect(send).not.toHaveBeenCalled();
+});
+
+it('rejects a refresh grant without a usable access token', async () => {
+  replaceSession(grant('first', 'access-1'));
+  const onExpire = vi.fn();
+  const unsubscribe = sessionListener(onExpire);
+  try {
+    api.defaults.adapter = async (config) => {
+      throw unauthorized(config);
+    };
+    sessionApi.defaults.adapter = async (config) => response(config, { data: grant('first', '') });
+    await expect(api.get('/example')).rejects.toHaveProperty('code', 'ERR_CANCELED');
+    expect(onExpire).toHaveBeenCalledOnce();
+  } finally {
+    unsubscribe();
+  }
+});
+
+it('reuses the monthly response for the report table, comparison and savings charts', async () => {
+  replaceSession(grant('first', 'access-1'));
+  const monthly = [
+    { key: '2026-12', incomePaise: 50000, expensePaise: 20000, savingsPaise: 30000, count: 2 },
+  ];
+  const summary = { monthly, count: 2 };
+  const categories = [{ name: 'Food', amountPaise: 20000 }];
+  const requested = [];
+  api.defaults.adapter = async (config) => {
+    requested.push(config.url);
+    return response(config, { data: config.url === '/reports/monthly' ? summary : categories });
+  };
+  const report = await getReports({ from: '2026-12-01', to: '2026-12-31' });
+  expect(requested.sort()).toEqual(['/reports/categories', '/reports/monthly']);
+  expect(report).toEqual({
+    summary,
+    comparison: monthly,
+    categories,
+    savings: [{ key: '2026-12', savingsPaise: 30000 }],
+  });
 });
 
 it('refreshes and retries once when the account matches', async () => {

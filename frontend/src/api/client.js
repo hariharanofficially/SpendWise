@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { responsePayload } from './response';
 const options = {
   baseURL: import.meta.env.VITE_API_URL || '/api/v1',
   withCredentials: true,
@@ -57,11 +58,14 @@ export function refreshSession() {
     .then(() =>
       withSessionLock(async () => {
         if (requestGeneration !== generation) throw new axios.CanceledError('Session changed');
-        const {
-          data: { data: refreshed },
-        } = await sessionApi.post('/auth/refresh');
+        const refreshed = await sessionApi.post('/auth/refresh').then(responsePayload);
         if (requestGeneration !== generation) throw new axios.CanceledError('Session changed');
-        if (!refreshed?.user?._id || (activeUserId && refreshed.user._id !== activeUserId)) {
+        if (
+          !refreshed?.user?._id ||
+          typeof refreshed.accessToken !== 'string' ||
+          !refreshed.accessToken ||
+          (activeUserId && refreshed.user._id !== activeUserId)
+        ) {
           expireSession();
           throw new axios.CanceledError('Session account changed');
         }
@@ -114,21 +118,3 @@ api.interceptors.response.use(
     return api(request);
   },
 );
-export function errorMessage(error) {
-  if (error.response?.data?.message) return error.response.data.message;
-  if (error.code === 'ECONNABORTED') return 'The request timed out. Try again.';
-  if (axios.isAxiosError(error) && !error.response)
-    return 'SpendWise could not reach the server. Check your connection and try again.';
-  return error.message || 'Something went wrong. Try again.';
-}
-export async function csvErrorMessage(error) {
-  const body = error.response?.data;
-  if (body instanceof Blob && body.type.includes('json')) {
-    const payload = await body
-      .text()
-      .then(JSON.parse)
-      .catch(() => null);
-    if (typeof payload?.message === 'string' && payload.message.trim()) return payload.message;
-  }
-  return errorMessage(error);
-}

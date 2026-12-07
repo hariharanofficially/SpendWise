@@ -22,7 +22,7 @@ The API implements 37 endpoints across health, auth, user, ledger, categories, b
 | Area         | Files                                                                                                                                                                                                                               |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Root project | npm workspace manifest and lockfile, setup script, Node version file, lint/format configuration, Playwright config, Git exclusions and README/AGENTS                                                                                |
-| Backend      | Environment template, Express entry points, environment configuration, health controller, error middleware, route modules, Mongoose models, session/ledger/analytics services, validators, development launcher, seed and API tests |
+| Backend      | Environment template, Express entry points, environment configuration, health controller, error middleware, route modules, Mongoose models, session/ledger/analytics services, validators and API tests |
 | Frontend     | Environment template, Vite and Vercel config, theming and design tokens, routes, layouts, pages, charts, form controls, hooks, Axios services and React tests                                                                       |
 | Automation   | Three Playwright specs plus isolated server harness, GitHub Actions workflow and Render Blueprint                                                                                                                                   |
 | Handoff      | 17 specification and status documents, eight screenshots, Postman collection, Local and Production environments                                                                                                                     |
@@ -33,11 +33,11 @@ The checkout was initialized as a local Git repository. Use `git ls-files --cach
 
 ### Backend tests
 
-`npm run test:backend` passed **11/11** cases with Supertest and an isolated MongoDB replica set, including registration rollback, concurrent transaction retries, refresh replay rejection, session revocation, ledger CRUD, budgets, reports, ownership, and CSV.
+`npm run test:backend` passed **12/12** cases with Supertest and an isolated MongoDB replica set. Coverage includes readiness, credentialed CORS, registration rollback, concurrent transaction retries, refresh replay rejection, session revocation, ledger CRUD, budgets, reports, ownership, and CSV.
 
 ### Frontend tests
 
-`npm run test:frontend` passed **13/13** cases covering React forms, stable transaction save keys, integer paise conversion, dashboard and filter states, theme persistence, and frontend session handling with mocked API responses.
+`npm run test:frontend` passed **15/15** cases covering React forms, stable transaction save keys, integer paise conversion, dashboard and filter states, theme persistence, session response validation, and reuse of the monthly report series.
 
 ### End-to-end tests
 
@@ -47,7 +47,7 @@ The full browser suite also passed **6/6** against the compiled frontend with `S
 
 ### Production build
 
-`npm run build` passed and wrote `frontend/dist`. Vite emitted an initial app chunk of 462.76 kB and a separately loaded 482.18 kB chart chunk. Rollup reported two non-fatal dependency annotations from Zod.
+`npm run build` passed and wrote `frontend/dist`. Vite emitted an initial app chunk of 462.72 kB and a separately loaded 482.18 kB chart chunk. Rollup reported two non-fatal dependency annotations from Zod.
 
 ### Lint and dependency audit
 
@@ -55,7 +55,11 @@ The full browser suite also passed **6/6** against the compiled frontend with `S
 
 ### Postman
 
-Newman executed the importable [collection](../postman/SpendWise.postman_collection.json) with the Local environment. **37/37 requests and 74/74 assertions passed**, including cookies, access-token capture, CRUD IDs, CSV and profile requests.
+Newman executed the importable [collection](../postman/SpendWise.postman_collection.json) against an isolated local API and replica set after the refactor. **37/37 requests and 74/74 assertions passed**, including cookies, access-token capture, CRUD IDs, CSV, and profile requests.
+
+### Setup and connection lifecycle
+
+In a temporary workspace, `scripts/setup.js` created both environment files and preserved them on a second run. An isolated API startup and shutdown check confirmed that HTTP stops and Mongoose disconnects. The running workstation setup also responded at the Vite URL, forwarded an unauthenticated request to the API, and returned database readiness.
 
 ### Commands executed
 
@@ -67,7 +71,6 @@ npm install
 node scripts/setup.js
 npm ci --dry-run --ignore-scripts
 npm run dev
-npm run seed
 npx playwright install chromium
 npm run test:backend
 npm run test:frontend
@@ -85,9 +88,9 @@ Commands ran with Node 26.7.0 and npm 11.19.0 in the Windows workspace. The prod
 
 ### Bugs found and fixed
 
-The maintenance fixes protect against stale account responses and mismatched refresh grants, make CSV export use the same applied filters as the ledger, validate reversed date ranges in the UI, and show the API's CSV failure message. Transaction creation supports safe retries with an optional idempotency key. Registration, password changes, and demo seeding preserve consistent account and session state. The development API binds to `127.0.0.1` by default, with `HOST` available for overrides.
+The maintenance fixes protect against stale account responses and mismatched refresh grants, make CSV export use the same applied filters as the ledger, validate reversed date ranges in the UI, and show the API's CSV failure message. Transaction creation supports safe retries with an optional idempotency key. Registration and password changes preserve consistent account and session state. The development API binds to `127.0.0.1` by default, with `HOST` available for overrides.
 
-An isolated demo seed run created 33 transactions and six budgets. A second run reused the generated credentials and kept the record counts and category reference counts unchanged.
+The architecture verification found that a mobile notification could intercept the next Save click. Notifications now pass pointer events through while retaining their appearance and announcements. The browser journey checks this behavior.
 
 - Sign-out now has one redirect owner, so the next login reaches the dashboard. Expired sessions retain the original protected path.
 - Tapping the active mobile route now closes its drawer.
@@ -115,13 +118,17 @@ These images use test data created through the API. Desktop and tablet dashboard
 
 ## Run and deploy
 
-Use `npm run setup` then `npm run dev` from the repository root. The first command installs from the lockfile and creates missing environment files. The second starts Vite and Express with an embedded local replica set when MONGODB_URI is blank. Use npm.cmd on Windows if needed. The local seed was verified by signing in and reading **33 transactions across three months and six budgets**. On a separate checkout, run `npm run seed` while dev is up. Supply DEMO_EMAIL and DEMO_PASSWORD in backend/.env or read the generated credentials from the ignored `.local/demo-login.json`.
+Run `npm run setup` from the repository root to install locked dependencies and create missing environment files. Set `MONGODB_URI` to a running replica set in `backend/.env`, then start Vite and Express with `npm run dev`. Use npm.cmd on Windows if needed. Register through the app to create an account with default categories.
 
 The [deployment guide](DEPLOYMENT.md) covers Atlas database users and network access, the Render Blueprint, Vercel settings, sibling HTTPS hostnames and a hosted cookie smoke test. Render and Vercel provisioning and hosted GitHub Actions require an authorized deployment and account setup. No live URL was produced.
 
 ## Local MongoDB and DBeaver setup
 
 The existing development replica set was restarted at its pinned endpoint, `mongodb://127.0.0.1:49531/spendwise?replicaSet=spendwise-local`. The application readiness endpoint responded, and DBeaver's bundled MongoDB Java driver reached the primary and read all five collections. It counted 33 transactions and six budgets after the restart.
+
+The workstation now starts that same replica set through a user-level Windows task. The data directory and port were kept. Counts for users, transactions, budgets, and categories matched immediately before and after the handoff, and a fresh API process reached readiness with the explicit URI from `backend/.env`.
+
+The backend development command runs `node --watch src/server.js` directly. A fresh `npm run dev:backend` reached readiness using the workstation configuration. The optional demo script was removed, and existing MongoDB records were preserved.
 
 The verified DBeaver Lite archive was installed for the current Windows user. The **DBeaver Lite - SpendWise** Start menu shortcut points to a separate workspace with a saved **SpendWise (local)** profile. The Community workspace was left alone. Desktop verification is pending Lite license activation. [DBeaver license types](https://dbeaver.com/license-types/).
 

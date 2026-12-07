@@ -1,9 +1,10 @@
 import { api, sessionApi, withSessionLock } from '../api/client';
+import { responsePayload } from '../api/response';
 export const authService = {
-  signIn: async (mode, values) =>
-    withSessionLock(async () => (await sessionApi.post('/auth/' + mode, values)).data.data),
+  signIn: (mode, values) =>
+    withSessionLock(() => sessionApi.post('/auth/' + mode, values).then(responsePayload)),
   logout: () => withSessionLock(() => sessionApi.post('/auth/logout')),
   changePassword: (values) => api.put('/auth/change-password', values),
-  sessions: async (signal) => (await api.get('/auth/sessions', { signal })).data.data,
+  sessions: (signal) => api.get('/auth/sessions', { signal }).then(responsePayload),
   revokeSession: (id) => api.delete('/auth/sessions/' + id),
 };

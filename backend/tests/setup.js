@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
-import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { afterAll, beforeAll } from 'vitest';
+import { connectDatabase, disconnectDatabase } from '../src/config/database.js';
 
 let database;
 process.env.NODE_ENV = 'test';
@@ -12,11 +12,9 @@ beforeAll(async () => {
   database = await MongoMemoryReplSet.create({
     replSet: { count: 1, storageEngine: 'wiredTiger' },
   });
-  await mongoose.connect(database.getUri('spendwise_test'));
-  const { initializeModels } = await import('../src/models/index.js');
-  await initializeModels();
+  await connectDatabase(database.getUri('spendwise_test'));
 }, 180_000);
 afterAll(async () => {
-  await mongoose.disconnect();
+  await disconnectDatabase();
   await database?.stop();
 }, 30_000);
