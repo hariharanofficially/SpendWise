@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "SpendWise API",
-    "description": "Select the Local environment and keep Postman's cookie jar on. On a fresh Local environment, run requests in collection order. Cleanup changes the disposable account password. Reset demoEmail, demoPassword and runId to repeat. In Production, use a dedicated account and run write requests only when intended.",
+    "description": "Select the Local environment and keep Postman's cookie jar on. On a fresh Local environment, run requests in collection order. Cleanup changes the disposable account password. Reset demoEmail, demoPassword and runId to repeat.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [

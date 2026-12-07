@@ -8,7 +8,7 @@
 | Development startup          | Done. The app and readiness check responded with independently managed MongoDB.                              |
 | Browser and automated tests  | Done. 12 API, 15 frontend, and 6 browser tests passed. The browser suite passed in both development and production preview. Newman passed all 37 requests. |
 | Release configuration        | Done. Render, Vercel, Atlas instructions and GitHub Actions workflow are ready                               |
-| Documentation and designs    | Done. Guides, completion report, Postman collection, screenshots and editable Figma frames                   |
+| Documentation and designs    | Done. Guides, completion report, Postman collection and Local environment, screenshots and editable Figma frames |
 | Hosted deployment            | Blocked pending deployment authorization and infrastructure. Hosted cookie and CI behavior remain unverified |
 
 See the [completion report](COMPLETION_REPORT.md) for the evidence and 98.1% overall acceptance calculation. Local dev uses ports 5173 and 5000. Playwright uses isolated ports 5174 and 5501. Credentials belong in ignored environment files and the local development directory.

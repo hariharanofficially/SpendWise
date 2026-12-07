@@ -25,7 +25,7 @@ The API implements 37 endpoints across health, auth, user, ledger, categories, b
 | Backend      | Environment template, Express entry points, environment configuration, health controller, error middleware, route modules, Mongoose models, session/ledger/analytics services, validators and API tests |
 | Frontend     | Environment template, Vite and Vercel config, theming and design tokens, routes, layouts, pages, charts, form controls, hooks, Axios services and React tests                                                                       |
 | Automation   | Three Playwright specs plus isolated server harness, GitHub Actions workflow and Render Blueprint                                                                                                                                   |
-| Handoff      | 17 specification and status documents, eight screenshots, Postman collection, Local and Production environments                                                                                                                     |
+| Handoff      | 17 specification and status documents, eight screenshots, Postman collection and Local environment                                                                                                                                   |
 
 The checkout was initialized as a local Git repository. Use `git ls-files --cached --others --exclude-standard` for the exact source and evidence file inventory. Generated dependencies, Vite output, local secrets, development database files and temporary test diagnostics are ignored.
 
