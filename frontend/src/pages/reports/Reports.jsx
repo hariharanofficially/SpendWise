@@ -19,7 +19,7 @@ import {
 } from '../../components/charts/Charts';
 import { useResource } from '../../hooks/useResource';
 import { exportReport, getReports } from '../../services/reports';
-import { errorMessage } from '../../api/client';
+import { csvErrorMessage } from '../../api/client';
 import { dateInput, downloadCsv, labelMonth, money } from '../../utils/format';
 const columns = [
   { key: 'month', label: 'Month', render: (row) => labelMonth(row.key) },
@@ -42,7 +42,7 @@ export function Reports() {
       downloadCsv(await exportReport(range), 'spendwise-report.csv');
       toast.success('CSV downloaded.');
     } catch (error) {
-      toast.error(errorMessage(error));
+      toast.error(await csvErrorMessage(error));
     } finally {
       setExporting(false);
     }

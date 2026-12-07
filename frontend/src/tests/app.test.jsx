@@ -133,9 +133,9 @@ it('reports an API error and retries the dashboard', async () => {
   await user.click(screen.getByRole('button', { name: 'Try again' }));
   expect(await screen.findByRole('heading', { name: 'Welcome, Asha' })).toBeVisible();
 });
-it('validates the transaction form and sends integer paise', async () => {
+it('validates the transaction form and resends integer paise with the same save key', async () => {
   const user = userEvent.setup();
-  transactionService.save.mockResolvedValue({});
+  transactionService.save.mockRejectedValueOnce(new Error('Save timed out')).mockResolvedValue({});
   mount('/transactions/new');
   await user.click(await screen.findByRole('button', { name: 'Save transaction' }));
   expect(await screen.findByText('Enter a title.')).toBeVisible();
@@ -143,10 +143,16 @@ it('validates the transaction form and sends integer paise', async () => {
   await user.type(screen.getByLabelText('Amount (₹)'), '150.07');
   await user.selectOptions(screen.getByLabelText('Category', { exact: true }), category._id);
   await user.click(screen.getByRole('button', { name: 'Save transaction' }));
+  await screen.findAllByText('Save timed out');
+  const saveKey = transactionService.save.mock.calls[0][2];
+  expect(saveKey).toEqual(expect.any(String));
+  await user.click(screen.getByRole('button', { name: 'Save transaction' }));
   await waitFor(() =>
-    expect(transactionService.save).toHaveBeenCalledWith(
+    expect(transactionService.save).toHaveBeenNthCalledWith(
+      2,
       undefined,
       expect.objectContaining({ amountPaise: 15007, title: 'Coffee' }),
+      saveKey,
     ),
   );
 });

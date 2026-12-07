@@ -22,7 +22,7 @@ Use `Content-Type: application/json` for JSON bodies. Protected requests require
 | POST   | `/categories`                    | Bearer JWT              | —                           | Category        | 201 Category                 | 400, 401, 409      |
 | GET    | `/categories/{categoryId}`       | Bearer JWT              | —                           | —               | 200 Category                 | 400, 401, 404      |
 | PUT    | `/categories/{categoryId}`       | Bearer JWT              | —                           | Category        | 200 Category                 | 400, 401, 404, 409 |
-| POST   | `/transactions`                  | Bearer JWT              | —                           | Transaction     | 201 Transaction              | 400, 401           |
+| POST   | `/transactions`                  | Bearer JWT              | —                           | Transaction     | 201 created, 200 replay      | 400, 401, 409      |
 | GET    | `/transactions`                  | Bearer JWT              | Ledger filters + pagination | —               | 200 Paginated Transaction[]  | 400, 401           |
 | GET    | `/transactions/{transactionId}`  | Bearer JWT              | —                           | —               | 200 Transaction              | 400, 401, 404      |
 | PUT    | `/transactions/{transactionId}`  | Bearer JWT              | —                           | Transaction     | 200 Transaction              | 400, 401, 404      |
@@ -47,6 +47,8 @@ Use `Content-Type: application/json` for JSON bodies. Protected requests require
 | POST   | `/auth/logout`                   | Origin + refresh cookie | —                           | —               | 200 null                     | 403                |
 
 Any request can also return 403 for a disallowed browser Origin, 413 for a body over 32 KiB, 500 for a server error or 503 for unavailable database connectivity. Analytics can return 422 if an aggregate exceeds the supported paise range. Missing routes return 404.
+
+`POST /transactions` accepts an optional `Idempotency-Key` header containing a UUID. Generate one key per intended save and reuse it with the same body when retrying. The first save returns `201`. A retry returns `200` and the existing transaction. Reusing the key for a different body or after deleting the transaction returns `409`. Keys are scoped to the authenticated user. Requests without a key continue to create a new transaction on each successful submission.
 
 ## Request bodies
 

@@ -13,6 +13,7 @@ import {
 } from '../validators/schemas.js';
 import {
   budgetsFor,
+  createTransaction,
   listTransactions,
   removeReferenced,
   saveReferenced,
@@ -87,14 +88,23 @@ transactions.get('/:id', async (req, res) =>
     required(await Transaction.findOne(owned(req)).populate('categoryId', 'name color icon type')),
   ),
 );
-transactions.post('/', async (req, res) =>
+transactions.post('/', async (req, res) => {
+  const idempotencyKey = req.get('Idempotency-Key');
+  if (idempotencyKey !== undefined && !z.uuid().safeParse(idempotencyKey).success) {
+    throw new HttpError(400, 'Idempotency-Key must be a UUID.');
+  }
+  const { row, created } = await createTransaction(
+    req.user.id,
+    transactionValues(req.body),
+    idempotencyKey?.toLowerCase(),
+  );
   send(
     res,
-    await saveReferenced(Transaction, req.user.id, transactionValues(req.body)),
-    201,
-    'Transaction created',
-  ),
-);
+    row,
+    created ? 201 : 200,
+    created ? 'Transaction created' : 'Transaction already saved',
+  );
+});
 transactions.put('/:id', async (req, res) =>
   send(
     res,

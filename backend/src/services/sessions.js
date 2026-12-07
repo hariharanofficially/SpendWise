@@ -21,7 +21,7 @@ export const profile = ({ _id, name, email, currency, theme, timezone, createdAt
   updatedAt,
 });
 
-function grant(res, user, session, token) {
+export function grantSession(res, user, { session, token }) {
   res.cookie(name, token, { ...cookie, maxAge: session.expiresAt - Date.now() });
   res.set('Cache-Control', 'no-store');
   return {
@@ -35,15 +35,20 @@ function grant(res, user, session, token) {
     }),
   };
 }
-export async function startSession(res, user) {
+export async function prepareSession(user, dbSession) {
   const token = randomToken();
-  const session = await RefreshToken.create({
-    userId: user.id,
-    tokenHash: hash(token),
-    expiresAt: new Date(Date.now() + lifetime),
-    passwordVersion: user.passwordVersion,
-  });
-  return grant(res, user, session, token);
+  const [session] = await RefreshToken.create(
+    [
+      {
+        userId: user.id,
+        tokenHash: hash(token),
+        expiresAt: new Date(Date.now() + lifetime),
+        passwordVersion: user.passwordVersion,
+      },
+    ],
+    { session: dbSession },
+  );
+  return { session, token };
 }
 export function verifyOrigin(req, _res, next) {
   const origin = req.get('origin');
@@ -64,7 +69,7 @@ export async function rotateSession(req, res) {
   if (!session) throw expired();
   const user = await User.findById(session.userId).select('+passwordVersion');
   if (!user || user.passwordVersion !== session.passwordVersion) throw expired();
-  return grant(res, user, session, token);
+  return grantSession(res, user, { session, token });
 }
 export async function endSession(req, res) {
   const token = req.cookies[name];
@@ -73,6 +78,9 @@ export async function endSession(req, res) {
       { tokenHash: hash(token), revokedAt: null },
       { $set: { revokedAt: new Date() } },
     );
+  clearRefreshCookie(res);
+}
+export function clearRefreshCookie(res) {
   res.clearCookie(name, cookie).set('Cache-Control', 'no-store');
 }
 export async function authenticate(req, _res, next) {

@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -20,6 +20,7 @@ import { dateInput, paymentMethods, rupeeInput, toPaise } from '../../utils/form
 import { transactionSchema } from '../../validation/forms';
 function Editor({ row, categories }) {
   const navigate = useNavigate();
+  const saveKeys = useRef(new Map());
   const form = useForm({
     resolver: zodResolver(transactionSchema),
     defaultValues: {
@@ -34,7 +35,14 @@ function Editor({ row, categories }) {
   });
   const type = useWatch({ control: form.control, name: 'type' });
   const submit = useSubmit(form, async ({ amount, ...values }) => {
-    await transactionService.save(row?._id, { ...values, amountPaise: toPaise(amount) });
+    const payload = { ...values, amountPaise: toPaise(amount) };
+    if (row) {
+      await transactionService.save(row._id, payload);
+    } else {
+      const signature = JSON.stringify(payload);
+      if (!saveKeys.current.has(signature)) saveKeys.current.set(signature, crypto.randomUUID());
+      await transactionService.save(undefined, payload, saveKeys.current.get(signature));
+    }
     toast.success(row ? 'Transaction updated.' : 'Transaction added.');
     navigate('/transactions');
   });

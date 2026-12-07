@@ -6,6 +6,7 @@ erDiagram
   USERS ||--o{ CATEGORIES : owns
   USERS ||--o{ BUDGETS : owns
   USERS ||--o{ REFRESH_TOKENS : has
+  USERS ||--o{ TRANSACTION_CREATIONS : owns
   CATEGORIES ||--o{ TRANSACTIONS : labels
   CATEGORIES o|--o{ BUDGETS : scopes
   USERS {
@@ -32,6 +33,13 @@ erDiagram
     string description
     date createdAt
     date updatedAt
+  }
+  TRANSACTION_CREATIONS {
+    ObjectId _id PK
+    ObjectId userId FK
+    string idempotencyKey
+    string requestHash
+    ObjectId transactionId
   }
   CATEGORIES {
     ObjectId _id PK
@@ -66,6 +74,8 @@ erDiagram
     date createdAt
   }
 ```
+
+`transactioncreations` has a unique index on `(userId, idempotencyKey)`. A keyed transaction, its category reference increment, and its creation record commit together. The creation record is retained after deletion so a late retry cannot recreate a deleted transaction.
 
 | Collection    | Important constraints                                                                    |
 | ------------- | ---------------------------------------------------------------------------------------- |

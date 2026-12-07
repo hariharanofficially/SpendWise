@@ -5,6 +5,7 @@ const env = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().min(1).max(65535).default(5000),
+    HOST: z.string().trim().min(1).optional(),
     MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//),
     JWT_SECRET: z.string().min(32),
     CLIENT_ORIGINS: z
@@ -20,8 +21,11 @@ if (!env.success)
     'Check backend/.env against .env.example. Invalid settings: ' +
       env.error.issues.map((issue) => issue.path.join('.')).join(', '),
   );
-export const config = env.data;
-export const production = config.NODE_ENV === 'production';
+export const production = env.data.NODE_ENV === 'production';
+export const config = {
+  ...env.data,
+  HOST: env.data.HOST ?? (production ? '0.0.0.0' : '127.0.0.1'),
+};
 if (
   production &&
   config.CLIENT_ORIGINS.some(

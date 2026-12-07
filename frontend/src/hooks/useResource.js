@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-export function useResource(load) {
+export function useResource(load, enabled = true) {
   const [result, setResult] = useState({ data: null, error: null, loading: true });
   const [version, setVersion] = useState(0);
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     setResult({ data: null, error: null, loading: true });
     load(controller.signal)
@@ -15,6 +16,6 @@ export function useResource(load) {
           setResult({ data: null, error, loading: false });
       });
     return () => controller.abort();
-  }, [load, version]);
-  return { ...result, reload: () => setVersion((value) => value + 1) };
+  }, [load, version, enabled]);
+  return { ...result, enabled, reload: () => setVersion((value) => value + 1) };
 }

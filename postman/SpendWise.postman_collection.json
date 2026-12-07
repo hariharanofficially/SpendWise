@@ -1727,7 +1727,7 @@
           "name": "Create transaction",
           "request": {
             "method": "POST",
-            "description": "Create an expense. Amounts use integer paise.",
+            "description": "Create an expense in integer paise. For safe retries, enable the Idempotency-Key header and set transactionSaveKey to a UUID. Keep the key and body the same on retry. Expect 201 on creation, 200 on replay, and 409 if the same key is used for a different request or after deletion.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1742,6 +1742,11 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{transactionSaveKey}}",
+                "disabled": true
               }
             ],
             "url": {

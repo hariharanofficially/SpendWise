@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { isCancel } from 'axios';
 import { refreshSession, replaceSession, sessionListener } from '../api/client';
 import { authService } from '../services/auth';
 const AuthContext = createContext(null);
@@ -10,6 +11,7 @@ export function AuthProvider({ children }) {
       const { user } = await refreshSession();
       setState({ user, status: 'ready' });
     } catch (error) {
+      if (isCancel(error)) return;
       setState({ user: null, status: error.response?.status === 401 ? 'guest' : 'error', error });
     }
   }, []);
@@ -20,11 +22,11 @@ export function AuthProvider({ children }) {
   }, [restore]);
   async function signIn(mode, values) {
     const data = await authService.signIn(mode, values);
-    replaceSession(data);
+    replaceSession(data, { announce: true });
     setState({ user: data.user, status: 'ready' });
   }
   function clearSession() {
-    replaceSession(null);
+    replaceSession(null, { announce: true });
     setState({ user: null, status: 'signed-out' });
   }
   async function logout() {

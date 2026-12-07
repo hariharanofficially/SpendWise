@@ -1,6 +1,30 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
+test('signing into another account expires a tab that was open under the previous account', async ({
+  page,
+  context,
+}) => {
+  async function register(tab, name) {
+    await tab.goto('/register');
+    await tab.getByLabel('Full name').fill(name);
+    await tab.getByLabel('Email address').fill(randomUUID() + '@example.test');
+    await tab.getByLabel('Password', { exact: true }).fill('AccountExample123');
+    await tab.getByLabel('Confirm password', { exact: true }).fill('AccountExample123');
+    await tab.getByRole('button', { name: 'Create account' }).click();
+    await expect(tab.getByRole('heading', { name: 'Welcome, ' + name })).toBeVisible();
+  }
+
+  await register(page, 'Asha');
+  const second = await context.newPage();
+  // Simulate a tab that opened its registration page while it was signed out.
+  await second.route('**/api/v1/auth/refresh', (route) => route.fulfill({ status: 401 }));
+  await register(second, 'Ravi');
+  await expect(page.getByRole('alert')).toHaveText('Your session expired. Sign in to continue.');
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  await expect(second.getByRole('heading', { name: 'Welcome, Ravi' })).toBeVisible();
+});
+
 test('edits profile, revokes other sessions, changes password and shows session expiry', async ({
   page,
   playwright,

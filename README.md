@@ -13,7 +13,7 @@ npm run setup
 npm run dev
 ```
 
-Open [SpendWise](http://localhost:5173/). The [API health check](http://localhost:5000/health) runs on port 5000. On Windows use npm.cmd if PowerShell blocks npm.ps1.
+Open [SpendWise](http://localhost:5173/). The [API health check](http://127.0.0.1:5000/health) runs on loopback port 5000. Set `HOST` in `backend/.env` to override the API bind address. On Windows use npm.cmd if PowerShell blocks npm.ps1.
 
 The first run downloads a MongoDB binary and starts a local replica set. Data persists under .local/mongo. Setup creates any missing .env files and generates a local signing secret. To use another replica set, set MONGODB_URI in backend/.env.
 
@@ -25,7 +25,7 @@ The bundled replica set defaults to port 27017. Set `LOCAL_MONGODB_PORT` in `bac
 
 DBeaver Community Edition can display the same database through its Generic JDBC provider and the separate [free UnityJDBC desktop driver](https://unityjdbc.com/mongojdbc/mongo_jdbc_free.php). This workstation has a verified **SpendWise (MongoDB)** connection in the Community workspace. It exposes collections as SQL tables and keeps the driver's inferred schema in a local file. Use `SELECT COUNT(*) FROM transactions;` to check it. The free driver permits one active connection at a time, so the SpendWise profile shares one connection for metadata and SQL editors.
 
-Register to start with a clean ledger, or run `npm run seed` while the dev app is up. The seed creates three months of demo records. Set DEMO_EMAIL and DEMO_PASSWORD in backend/.env or use the generated credentials in .local/demo-login.json.
+Register to start with a clean ledger, or run `npm run seed` while the dev app is up. The seed commits the account and three months of demo records together. Set `DEMO_EMAIL` and `DEMO_PASSWORD` in `backend/.env`, or use the generated credentials in `.local/demo-login.json`. A custom demo email uses a separate `.local/demo-login-*.json` file, and the seed prints its path. Running the seed again with the same account and password preserves the existing demo data.
 
 ## Commands
 

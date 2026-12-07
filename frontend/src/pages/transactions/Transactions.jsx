@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Download, Pencil, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -21,7 +21,7 @@ import { useResource } from '../../hooks/useResource';
 import { useDelete } from '../../hooks/useDelete';
 import { categoryService } from '../../services/categories';
 import { transactionService } from '../../services/transactions';
-import { errorMessage } from '../../api/client';
+import { csvErrorMessage } from '../../api/client';
 import { downloadCsv, paymentMethods } from '../../utils/format';
 const initial = {
   search: '',
@@ -37,6 +37,11 @@ export function Transactions() {
   const [filters, setFilters] = useState(initial);
   const [search, setSearch] = useState('');
   const [exporting, setExporting] = useState(false);
+  const invalidDateRange = Boolean(filters.from && filters.to && filters.from > filters.to);
+  const params = useMemo(
+    () => Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== '')),
+    [filters],
+  );
   useEffect(() => {
     const timer = setTimeout(
       () =>
@@ -48,14 +53,8 @@ export function Transactions() {
     return () => clearTimeout(timer);
   }, [search]);
   const entries = useResource(
-    useCallback(
-      (signal) =>
-        transactionService.list(
-          Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== '')),
-          signal,
-        ),
-      [filters],
-    ),
+    useCallback((signal) => transactionService.list(params, signal), [params]),
+    !invalidDateRange,
   );
   const categories = useResource(useCallback((signal) => categoryService.list({}, signal), []));
   const deletion = useDelete(transactionService.remove, entries.reload);
@@ -71,19 +70,13 @@ export function Transactions() {
     setSearch('');
   };
   async function exportRows() {
+    if (invalidDateRange) return;
     setExporting(true);
     try {
-      downloadCsv(
-        await transactionService.export(
-          Object.fromEntries(
-            Object.entries({ ...filters, search }).filter(([, value]) => value !== ''),
-          ),
-        ),
-        'spendwise-transactions.csv',
-      );
+      downloadCsv(await transactionService.export(params), 'spendwise-transactions.csv');
       toast.success('CSV downloaded.');
     } catch (error) {
-      toast.error(errorMessage(error));
+      toast.error(await csvErrorMessage(error));
     } finally {
       setExporting(false);
     }
@@ -94,7 +87,12 @@ export function Transactions() {
         title="Transactions"
         description="Find, manage and export your income and expenses."
       >
-        <Button variant="secondary" onClick={exportRows} loading={exporting}>
+        <Button
+          variant="secondary"
+          onClick={exportRows}
+          loading={exporting}
+          disabled={invalidDateRange}
+        >
           <Download size={18} /> Export CSV
         </Button>
         <ButtonLink to="/transactions/new">
@@ -135,7 +133,12 @@ export function Transactions() {
             ))}
           </Select>
           <DateInput label="From" value={filters.from} onChange={change('from')} />
-          <DateInput label="To" value={filters.to} onChange={change('to')} />
+          <DateInput
+            label="To"
+            value={filters.to}
+            onChange={change('to')}
+            error={invalidDateRange ? 'End date must be on or after the start date.' : undefined}
+          />
           <Select label="Sort by" value={filters.sort} onChange={change('sort')}>
             <option value="date-desc">Newest date</option>
             <option value="date-asc">Oldest date</option>

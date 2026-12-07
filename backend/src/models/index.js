@@ -57,6 +57,13 @@ const transactionSchema = new Schema(
 transactionSchema.index({ userId: 1, transactionDate: -1, _id: -1 });
 transactionSchema.index({ userId: 1, amountPaise: -1, _id: -1 });
 transactionSchema.index({ userId: 1, categoryId: 1, transactionDate: -1 });
+const transactionCreationSchema = new Schema({
+  userId: ref('User'),
+  idempotencyKey: { type: String, required: true },
+  requestHash: { type: String, required: true },
+  transactionId: ref('Transaction'),
+});
+transactionCreationSchema.index({ userId: 1, idempotencyKey: 1 }, { unique: true });
 const budgetSchema = new Schema(
   {
     userId: ref('User'),
@@ -83,10 +90,13 @@ tokenSchema.index({ userId: 1, revokedAt: 1 });
 export const User = mongoose.model('User', userSchema);
 export const Category = mongoose.model('Category', categorySchema);
 export const Transaction = mongoose.model('Transaction', transactionSchema);
+export const TransactionCreation = mongoose.model('TransactionCreation', transactionCreationSchema);
 export const Budget = mongoose.model('Budget', budgetSchema);
 export const RefreshToken = mongoose.model('RefreshToken', tokenSchema);
 export async function initializeModels() {
   await Promise.all(
-    [User, Category, Transaction, Budget, RefreshToken].map((model) => model.init()),
+    [User, Category, Transaction, TransactionCreation, Budget, RefreshToken].map((model) =>
+      model.init(),
+    ),
   );
 }

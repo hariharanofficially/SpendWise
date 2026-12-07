@@ -15,7 +15,7 @@ SpendWise runs at [localhost:5173](http://localhost:5173/) with an Express API a
 
 The screen inventory covers login, registration, dashboard, transaction list/add/edit/details/delete, category list/add/edit, budget list/add/edit, reports, profile, password, settings, empty/loading/API error/expired/404 states and dark theme. The [screen specifications](FIGMA_DESIGN_SPECS.md) describe desktop and mobile adaptations. The editable Figma file has 54 frames across 27 desktop/mobile pairs and 262 linked component instances. It illustrates the design and representative dark states with sample figures. [SpendWise in Figma](https://www.figma.com/design/1F4dY7L3hOkgjGDmwYYQlC?node-id=5-156)
 
-The API implements 37 endpoints across health, auth, user, ledger, categories, budgets, dashboard and reports, including the session endpoints added for Settings. Every path, schema and result is in the [API documentation](API_DOCUMENTATION.md). The five collections are users, transactions, categories, budgets and refreshtokens. See the [database diagram](DATABASE.md).
+The API implements 37 endpoints across health, auth, user, ledger, categories, budgets, dashboard and reports, including the session endpoints added for Settings. Every path, schema and result is in the [API documentation](API_DOCUMENTATION.md). The six collections are users, transactions, transactioncreations, categories, budgets and refreshtokens. See the [database diagram](DATABASE.md).
 
 ## Files created
 
@@ -33,21 +33,21 @@ The checkout was initialized as a local Git repository. Use `git ls-files --cach
 
 ### Backend tests
 
-`npm run test:backend` passed **9/9** cases with Supertest and an isolated MongoDB replica set, including refresh replay rejection, account and session revocation, ledger CRUD, budget calculations, report values, ownership and CSV.
+`npm run test:backend` passed **11/11** cases with Supertest and an isolated MongoDB replica set, including registration rollback, concurrent transaction retries, refresh replay rejection, session revocation, ledger CRUD, budgets, reports, ownership, and CSV.
 
 ### Frontend tests
 
-`npm run test:frontend` passed **8/8** React Testing Library cases for auth forms, validation, redirects, dashboard data, loading/error/empty states, filters, integer paise conversion and persisted theme.
+`npm run test:frontend` passed **13/13** cases covering React forms, stable transaction save keys, integer paise conversion, dashboard and filter states, theme persistence, and frontend session handling with mocked API responses.
 
 ### End-to-end tests
 
-`npm run test:e2e` passed **4/4** Chromium cases. The ledger path ran on desktop and mobile. The account journey checked editable profiles, remote session revocation, password changes and the expired-session screen. The layout run tested eleven routes at widths of 375, 768, 1024, 1440 and 1920 px. It found no page-wide overflow, uncaught runtime errors or unexpected API response failures in that run. The signed-out refresh request's expected 401 was excluded.
+`npm run test:e2e` passed **6/6** Chromium cases. The ledger path ran on desktop and mobile. The browser suite checks account switching across tabs, remote session revocation, password changes, CSV filters and errors, and layout across five viewport widths.
 
-The compiled frontend also passed the separate account/session Playwright smoke test with `SPENDWISE_E2E_DIST=1`.
+The full browser suite also passed **6/6** against the compiled frontend with `SPENDWISE_E2E_DIST=1`.
 
 ### Production build
 
-`npm run build` passed and wrote `frontend/dist`. Vite emitted an initial app chunk of 461.27 kB and a separately loaded 482.18 kB chart chunk. Rollup reported two non-fatal dependency annotations from Zod.
+`npm run build` passed and wrote `frontend/dist`. Vite emitted an initial app chunk of 462.76 kB and a separately loaded 482.18 kB chart chunk. Rollup reported two non-fatal dependency annotations from Zod.
 
 ### Lint and dependency audit
 
@@ -84,6 +84,10 @@ npx newman run postman/SpendWise.postman_collection.json -e postman/Local.postma
 Commands ran with Node 26.7.0 and npm 11.19.0 in the Windows workspace. The production templates select Node 24.
 
 ### Bugs found and fixed
+
+The maintenance fixes protect against stale account responses and mismatched refresh grants, make CSV export use the same applied filters as the ledger, validate reversed date ranges in the UI, and show the API's CSV failure message. Transaction creation supports safe retries with an optional idempotency key. Registration, password changes, and demo seeding preserve consistent account and session state. The development API binds to `127.0.0.1` by default, with `HOST` available for overrides.
+
+An isolated demo seed run created 33 transactions and six budgets. A second run reused the generated credentials and kept the record counts and category reference counts unchanged.
 
 - Sign-out now has one redirect owner, so the next login reaches the dashboard. Expired sessions retain the original protected path.
 - Tapping the active mobile route now closes its drawer.
@@ -131,7 +135,7 @@ The separate **SpendWise (MongoDB)** profile in DBeaver Community Edition was al
 | --------------------------- | ------ | ------------------------------------------------------------------------------------------------ |
 | Frontend application exists | PASS   | React entry point and Vite production build.                                                     |
 | Backend application exists  | PASS   | Express API and MongoDB readiness endpoint.                                                      |
-| Database models exist       | PASS   | Five indexed Mongoose collections.                                                               |
+| Database models exist       | PASS   | Six indexed Mongoose collections.                                                                |
 | Registration works          | PASS   | Supertest, React Testing Library and Playwright.                                                 |
 | Login works                 | PASS   | Valid and invalid passwords tested.                                                              |
 | Logout works                | PASS   | Current refresh cookie and session are revoked.                                                  |

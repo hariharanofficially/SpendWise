@@ -6,10 +6,12 @@ import { User, RefreshToken } from '../models/index.js';
 import { createDefaultCategories } from '../services/default-categories.js';
 import {
   authenticate,
+  clearRefreshCookie,
   endSession,
+  grantSession,
+  prepareSession,
   profile,
   rotateSession,
-  startSession,
   verifyOrigin,
 } from '../services/sessions.js';
 import { changePassword, id, login, register } from '../validators/schemas.js';
@@ -31,19 +33,19 @@ const throttle = rateLimit({
 auth.post('/register', verifyOrigin, throttle, async (req, res) => {
   const { name, email, password } = parse(register, req.body);
   const passwordHash = await bcrypt.hash(password, rounds);
-  const user = await mongoose.connection.transaction(async (session) => {
+  const { user, grant } = await mongoose.connection.transaction(async (session) => {
     const [created] = await User.create([{ name, email, passwordHash }], { session });
     await createDefaultCategories(created.id, session);
-    return created;
+    return { user: created, grant: await prepareSession(created, session) };
   });
-  send(res, await startSession(res, user), 201, 'Account created');
+  send(res, grantSession(res, user, grant), 201, 'Account created');
 });
 auth.post('/login', verifyOrigin, throttle, async (req, res) => {
   const { email, password } = parse(login, req.body);
   const user = await User.findOne({ email }).select('+passwordHash +passwordVersion');
   const valid = await bcrypt.compare(password, user?.passwordHash ?? dummyHash);
   if (!user || !valid) throw new HttpError(401, 'Email or password is incorrect.');
-  send(res, await startSession(res, user));
+  send(res, grantSession(res, user, await prepareSession(user)));
 });
 auth.post('/refresh', verifyOrigin, async (req, res) => send(res, await rotateSession(req, res)));
 auth.post('/logout', verifyOrigin, async (req, res) => {
@@ -103,6 +105,6 @@ auth.put('/change-password', authenticate, async (req, res) => {
       { session },
     );
   });
-  await endSession(req, res);
+  clearRefreshCookie(res);
   send(res, null, 200, 'Password updated. Sign in again.');
 });

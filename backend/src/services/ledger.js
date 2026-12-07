@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto';
 import mongoose from 'mongoose';
-import { Budget, Category, Transaction } from '../models/index.js';
+import { Budget, Category, Transaction, TransactionCreation } from '../models/index.js';
 import { HttpError, required } from '../utils/http.js';
 import { dateMatch, monthRange } from '../utils/dates.js';
 
@@ -36,8 +37,8 @@ export const listTransactions = (match, sort = 'date-desc') => {
 };
 
 // Keep category references and their owning records in the same database transaction.
-export async function saveReferenced(Model, userId, values, id) {
-  return mongoose.connection.transaction(async (session) => {
+export async function saveReferenced(Model, userId, values, id, existingSession) {
+  const write = async (session) => {
     const existing = id
       ? required(await Model.findOne({ _id: id, userId }).session(session))
       : null;
@@ -70,7 +71,44 @@ export async function saveReferenced(Model, userId, values, id) {
     if (existing) return existing.set(values).save({ session });
     const [created] = await Model.create([{ ...values, userId }], { session });
     return created;
-  });
+  };
+  return existingSession ? write(existingSession) : mongoose.connection.transaction(write);
+}
+
+export async function createTransaction(userId, values, idempotencyKey) {
+  if (!idempotencyKey) {
+    return { row: await saveReferenced(Transaction, userId, values), created: true };
+  }
+
+  const key = { userId, idempotencyKey };
+  const requestHash = createHash('sha256').update(JSON.stringify(values)).digest('hex');
+  const write = () =>
+    mongoose.connection.transaction(async (session) => {
+      const prior = await TransactionCreation.findOne(key).session(session);
+      if (prior) {
+        if (prior.requestHash !== requestHash) {
+          throw new HttpError(409, 'This save key is already used for a different transaction.');
+        }
+        const row = await Transaction.findOne({ userId, _id: prior.transactionId }).session(
+          session,
+        );
+        if (!row) throw new HttpError(409, 'The transaction from this save key was deleted.');
+        return { row, created: false };
+      }
+      const row = await saveReferenced(Transaction, userId, values, undefined, session);
+      await TransactionCreation.create([{ ...key, requestHash, transactionId: row._id }], {
+        session,
+      });
+      return { row, created: true };
+    });
+
+  try {
+    return await write();
+  } catch (error) {
+    // A concurrent request may have committed this key first.
+    if (error.code !== 11000 || !error.keyPattern?.idempotencyKey) throw error;
+    return write();
+  }
 }
 export async function removeReferenced(Model, userId, id) {
   return mongoose.connection.transaction(async (session) => {

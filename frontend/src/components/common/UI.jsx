@@ -123,6 +123,7 @@ export function SkeletonLoader() {
   );
 }
 export function Resource({ resource, children }) {
+  if (resource.enabled === false) return null;
   if (resource.loading) return <SkeletonLoader />;
   if (resource.error) return <ErrorState error={resource.error} retry={resource.reload} />;
   return children(resource.data);

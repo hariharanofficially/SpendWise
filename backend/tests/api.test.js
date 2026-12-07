@@ -1,8 +1,8 @@
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
-import { describe, expect, it, beforeAll } from 'vitest';
+import { describe, expect, it, beforeAll, vi } from 'vitest';
 import { app } from '../src/app.js';
-import { RefreshToken, User } from '../src/models/index.js';
+import { Category, RefreshToken, User } from '../src/models/index.js';
 const origin = 'http://localhost:5173',
   root = '/api/v1';
 const password = 'ExpenseTest123';
@@ -21,6 +21,19 @@ const modify = (client, method, path, token, body) =>
     .send(body);
 const register = (client, email) => write(client, '/auth/register', registerBody(email));
 describe('authentication', () => {
+  it('rolls back registration when creating its initial session fails', async () => {
+    const email = 'rollback@example.test';
+    const createSession = vi
+      .spyOn(RefreshToken, 'create')
+      .mockRejectedValueOnce(new Error('Unavailable'));
+    try {
+      await register(request(app), email).expect(500);
+      expect(await User.exists({ email })).toBeNull();
+    } finally {
+      createSession.mockRestore();
+    }
+    await register(request(app), email).expect(201);
+  });
   it('registers, hashes secrets, restores and rotates a token once', async () => {
     const agent = request.agent(app);
     const result = await register(agent, 'rotation@example.test').expect(201);
@@ -82,11 +95,12 @@ describe('authentication', () => {
       password: 'NewPassword123',
       confirmPassword: 'NewPassword123',
     }).expect(400);
-    await modify(first, 'put', '/auth/change-password', token, {
+    const changed = await modify(first, 'put', '/auth/change-password', token, {
       currentPassword: password,
       password: 'NewPassword123',
       confirmPassword: 'NewPassword123',
     }).expect(200);
+    expect(changed.headers['set-cookie'][0]).toContain('spendwise_refresh=;');
     await write(second, '/auth/refresh').expect(401);
     await get(first, '/auth/me', token).expect(401);
     await write(first, '/auth/login', {
@@ -162,6 +176,30 @@ describe('ledger and analytics', () => {
       tx({ transactionDate: '2026-02-30' }),
     ).expect(400);
     await get(client, '/transactions/invalid', token).expect(400);
+  });
+  it('creates one transaction for concurrent retries and retains ownership of the save key', async () => {
+    const key = randomUUID();
+    const save = (values = tx(), accessToken = token, idempotencyKey = key) =>
+      modify(client, 'post', '/transactions', accessToken, values).set(
+        'Idempotency-Key',
+        idempotencyKey,
+      );
+    const before = (await Category.findById(food).select('+referenceCount')).referenceCount;
+    await save(tx(), token, 'bad-key').expect(400);
+    const [first, second] = await Promise.all([save(), save()]);
+    expect([first.status, second.status].sort()).toEqual([200, 201]);
+    const id = first.body.data._id;
+    expect(second.body.data._id).toBe(id);
+    expect((await Category.findById(food).select('+referenceCount')).referenceCount).toBe(
+      before + 1,
+    );
+    await save(tx({ amountPaise: 300 })).expect(409);
+    const separate = await save(tx({ categoryId: otherFood }), other).expect(201);
+    expect(separate.body.data._id).not.toBe(id);
+    await modify(client, 'delete', '/transactions/' + id, token).expect(200);
+    await modify(client, 'delete', '/transactions/' + separate.body.data._id, other).expect(200);
+    await save().expect(409);
+    expect((await Category.findById(food).select('+referenceCount')).referenceCount).toBe(before);
   });
   it('creates, searches, paginates, edits, exports and deletes transactions with owner isolation', async () => {
     const first = (
@@ -326,3 +364,4 @@ describe('ledger and analytics', () => {
     });
   });
 });
+import { randomUUID } from 'node:crypto';
