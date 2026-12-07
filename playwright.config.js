@@ -7,6 +7,7 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: 'http://localhost:5174',
+    launchOptions: { slowMo: Number(process.env.SPENDWISE_TEST_SLOW_MS ?? 0) },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
